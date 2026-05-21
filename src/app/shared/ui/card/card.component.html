@@ -1,0 +1,13 @@
+<div class="ui-card">
+  <div class="ui-card__header" [class.ui-card__header--empty]="!title && !subtitle">
+    <div class="ui-card__title" *ngIf="title">{{ title }}</div>
+    <div class="ui-card__subtitle" *ngIf="subtitle">{{ subtitle }}</div>
+    <ng-content select="[cardHeader]"></ng-content>
+  </div>
+  <div class="ui-card__body">
+    <ng-content></ng-content>
+  </div>
+  <div class="ui-card__footer">
+    <ng-content select="[cardFooter]"></ng-content>
+  </div>
+</div>

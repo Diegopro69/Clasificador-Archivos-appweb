@@ -1,0 +1,78 @@
+<app-auth-shell
+  title="Crear cuenta"
+  subtitle="Unete a Dyvion"
+  footerText="Ya tienes cuenta?"
+  footerLinkLabel="Inicia sesion aqui"
+  footerLink="/login"
+>
+  <form (ngSubmit)="onSubmit()" class="auth-form">
+    <app-input
+      label="Nombre"
+      [(ngModel)]="name"
+      name="name"
+      placeholder="Tu nombre completo"
+      [error]="nameError"
+    ></app-input>
+
+    <app-input
+      label="Correo"
+      type="email"
+      [(ngModel)]="email"
+      name="email"
+      placeholder="usuario@dyvion.ai"
+      [error]="emailError"
+    ></app-input>
+
+    <app-input
+      label="Contrasena"
+      type="password"
+      [(ngModel)]="password"
+      name="password"
+      placeholder="Minimo 8 caracteres"
+      [error]="passwordError"
+    ></app-input>
+
+    <app-input
+      label="Confirmar contrasena"
+      type="password"
+      [(ngModel)]="confirmPassword"
+      name="confirmPassword"
+      placeholder="Repite tu contrasena"
+      [error]="confirmPasswordError"
+    ></app-input>
+
+    <label class="auth-form__checkbox">
+      <input type="checkbox" [(ngModel)]="isAdmin" name="isAdmin" />
+      <span>Soy administrador</span>
+    </label>
+
+    <app-input
+      *ngIf="isAdmin"
+      label="Contrasena maestra"
+      type="password"
+      [(ngModel)]="masterPassword"
+      name="masterPassword"
+      placeholder="Contrasena de administrador"
+      [error]="masterPasswordError"
+    ></app-input>
+
+    <ng-container *ngIf="state$ | async as state">
+      <app-auth-status
+        [error]="state.error"
+        [loading]="state.loading"
+        loadingText="Creando tu cuenta..."
+      ></app-auth-status>
+
+      <div class="auth-form__actions">
+        <app-button
+          type="submit"
+          variant="primary"
+          [fullWidth]="true"
+          [disabled]="state.loading"
+        >
+          Registrarse
+        </app-button>
+      </div>
+    </ng-container>
+  </form>
+</app-auth-shell>

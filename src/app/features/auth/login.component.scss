@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-form__intro {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0.15rem;
+}
+
+.auth-form__eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 1.9rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(124, 23, 56, 0.08);
+  color: var(--color-primary-700);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.auth-form__copy {
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.auth-form__actions {
+  padding-top: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .auth-form {
+    gap: 0.9rem;
+  }
+
+  .auth-form__copy {
+    font-size: 0.9rem;
+  }
+}

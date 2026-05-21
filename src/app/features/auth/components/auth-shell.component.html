@@ -1,0 +1,60 @@
+<section class="auth-page">
+  <div class="auth-page__glow auth-page__glow--wine" aria-hidden="true"></div>
+  <div class="auth-page__glow auth-page__glow--dark" aria-hidden="true"></div>
+
+  <div class="auth-page__panel">
+    <div class="auth-page__content">
+      <div class="auth-page__mobile-brand">
+        <span class="auth-page__kicker">Plataforma documental</span>
+        <div class="auth-page__mobile-heading">
+          <span class="auth-page__mark">DY</span>
+          <div>
+            <h1>Dyvion</h1>
+            <p>Analisis, clasificacion y organizacion en una experiencia clara desde cualquier pantalla.</p>
+          </div>
+        </div>
+
+        <div class="auth-page__signals">
+          <span>Seguro</span>
+          <span>Rapido</span>
+          <span>IA</span>
+        </div>
+      </div>
+
+      <app-card [title]="title" [subtitle]="subtitle">
+        <ng-content></ng-content>
+
+        <p cardFooter class="auth-page__footer">
+          {{ footerText }}
+          <a [routerLink]="footerLink">{{ footerLinkLabel }}</a>
+        </p>
+      </app-card>
+    </div>
+  </div>
+
+  <aside class="auth-page__aside" aria-hidden="true">
+    <div class="auth-page__brand">
+      <span class="auth-page__kicker">Gestion documental inteligente</span>
+      <span class="auth-page__mark">DY</span>
+      <h2>Dyvion</h2>
+      <p>Gestion documental rapida para equipos que clasifican, revisan y organizan archivos con una interfaz clara y elegante.</p>
+
+      <div class="auth-page__highlights">
+        <article>
+          <strong>Acceso centralizado</strong>
+          <span>Controla sesiones, documentos y clasificacion desde un solo flujo.</span>
+        </article>
+        <article>
+          <strong>Preparado para equipos</strong>
+          <span>Una experiencia consistente en escritorio, tablet y celular.</span>
+        </article>
+      </div>
+
+      <div class="auth-page__signals">
+        <span>Auth</span>
+        <span>Docs</span>
+        <span>IA</span>
+      </div>
+    </div>
+  </aside>
+</section>

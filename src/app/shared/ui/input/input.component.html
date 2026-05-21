@@ -1,0 +1,16 @@
+<label class="ui-field" [class.ui-field--invalid]="!!error">
+  <span class="ui-field__label" *ngIf="label">{{ label }}</span>
+  <input
+    class="ui-input"
+    [attr.id]="resolvedId"
+    [attr.type]="type"
+    [placeholder]="placeholder"
+    [disabled]="disabled"
+    [value]="value"
+    [attr.aria-invalid]="error ? 'true' : null"
+    (input)="handleInput($event)"
+    (blur)="onTouched()"
+  />
+  <span class="ui-field__error" *ngIf="error">{{ error }}</span>
+  <span class="ui-field__hint" *ngIf="!error && hint">{{ hint }}</span>
+</label>

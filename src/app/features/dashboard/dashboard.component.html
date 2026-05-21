@@ -1,0 +1,219 @@
+<section class="dashboard-page" *ngIf="state$ | async as state">
+  <header class="topbar">
+    <div>
+      <p class="topbar__kicker">{{ isAdmin(state.user?.userType) ? 'Admin Console' : 'User Workspace' }}</p>
+      <h1>{{ isAdmin(state.user?.userType) ? 'Panel administrativo' : 'Mis documentos' }}</h1>
+      <p>{{ state.user?.email }}</p>
+    </div>
+
+    <div class="topbar__actions">
+      <button
+        *ngIf="isAdmin(state.user?.userType)"
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="activeTab() === 'documents'"
+        (click)="setTab('documents')"
+      >
+        Documentos
+      </button>
+      <button
+        *ngIf="isAdmin(state.user?.userType)"
+        type="button"
+        class="tab-button"
+        [class.tab-button--active]="activeTab() === 'users'"
+        (click)="setTab('users')"
+      >
+        Usuarios
+      </button>
+      <app-button variant="secondary" (click)="onLogout()">Salir</app-button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="side-panel">
+      <section class="summary">
+        <div>
+          <span>Total</span>
+          <strong>{{ totalDocuments() }}</strong>
+        </div>
+        <div>
+          <span>Procesados</span>
+          <strong>{{ processedDocuments() }}</strong>
+        </div>
+        <div>
+          <span>Pendientes</span>
+          <strong>{{ pendingDocuments() }}</strong>
+        </div>
+        <div>
+          <span>Categorias</span>
+          <strong>{{ categories() }}</strong>
+        </div>
+      </section>
+
+      <section *ngIf="isAdmin(state.user?.userType)" class="admin-picker">
+        <label for="workspace-user">Espacio de trabajo</label>
+        <select
+          id="workspace-user"
+          [ngModel]="selectedUserEmail()"
+          (ngModelChange)="changeWorkspace($event)"
+        >
+          <option [ngValue]="state.user?.email">{{ state.user?.email }} (actual)</option>
+          <option *ngFor="let user of users(); trackBy: trackById" [ngValue]="user.email">
+            {{ user.name }} - {{ user.email }}
+          </option>
+        </select>
+        <button type="button" class="admin-picker__manage" (click)="setTab('users')">
+          Gestionar usuarios
+        </button>
+      </section>
+
+      <section class="upload-box" (dragover)="allowDrop($event)" (drop)="onDrop($event)">
+        <div>
+          <span class="upload-box__icon">UP</span>
+          <h2>Subir archivos</h2>
+          <p>PDF, DOCX, TXT y otros formatos soportados por el backend.</p>
+        </div>
+
+        <input id="document-upload" type="file" multiple (change)="onFilesSelected($event)" />
+        <label class="upload-box__button" for="document-upload">Seleccionar archivos</label>
+
+        <div class="selected-files" *ngIf="selectedFiles().length">
+          <div *ngFor="let file of selectedFiles(); let index = index" class="selected-files__item">
+            <span>{{ file.name }}</span>
+            <button type="button" (click)="removeSelectedFile(index)">Quitar</button>
+          </div>
+        </div>
+
+        <app-button
+          variant="primary"
+          [fullWidth]="true"
+          [disabled]="uploading() || selectedFiles().length === 0"
+          (click)="uploadSelectedFiles()"
+        >
+          {{ uploading() ? 'Subiendo...' : 'Subir seleccionados' }}
+        </app-button>
+      </section>
+    </aside>
+
+    <section class="content-panel">
+      <div *ngIf="message()" class="notice notice--success">{{ message() }}</div>
+      <div *ngIf="error()" class="notice notice--error">{{ error() }}</div>
+
+      <section *ngIf="activeTab() === 'users' && isAdmin(state.user?.userType)" class="users-panel">
+        <div class="section-heading">
+          <div>
+            <h2>Usuarios</h2>
+            <p>Selecciona una cuenta para administrar sus documentos.</p>
+          </div>
+          <app-button variant="secondary" (click)="loadUsers(state.user?.email || '')">Actualizar</app-button>
+        </div>
+
+        <div class="user-grid">
+          <div *ngIf="users().length === 0" class="empty-state empty-state--compact">
+            <strong>No hay usuarios cargados</strong>
+            <span>Usa actualizar para volver a consultar el servicio.</span>
+          </div>
+
+          <article
+            *ngFor="let user of users(); trackBy: trackById"
+            class="user-row"
+            [class.user-row--active]="selectedUserEmail() === user.email"
+          >
+            <span>
+              <strong>{{ user.name }}</strong>
+              <small>{{ user.email }}</small>
+            </span>
+            <em>{{ user.userType }}</em>
+            <div class="user-row__actions">
+              <button type="button" (click)="changeWorkspace(user.email); setTab('documents')">
+                Ver archivos
+              </button>
+              <button
+                type="button"
+                class="danger"
+                [disabled]="saving() || user.email === state.user?.email"
+                (click)="deleteUser(user, state.user?.email)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section *ngIf="activeTab() === 'documents'" class="documents-panel">
+        <div class="section-heading">
+          <div>
+            <h2>Biblioteca</h2>
+            <p>{{ selectedUserEmail() || state.user?.email }}</p>
+            <small *ngIf="refreshingClassification()" class="live-refresh">
+              Actualizando clasificacion automaticamente...
+            </small>
+          </div>
+          <app-button variant="secondary" [disabled]="loadingDocuments()" (click)="loadDocuments()">
+            {{ loadingDocuments() ? 'Cargando...' : 'Actualizar' }}
+          </app-button>
+        </div>
+
+        <div class="empty-state" *ngIf="!loadingDocuments() && documents().length === 0">
+          <strong>No hay documentos todavia</strong>
+          <span>Sube el primer archivo desde el panel izquierdo.</span>
+        </div>
+
+        <div class="document-table" *ngIf="documents().length > 0">
+          <div class="document-table__head">
+            <span>Archivo</span>
+            <span>Tema</span>
+            <span>Estado</span>
+            <span>Actualizado</span>
+            <span>Acciones</span>
+          </div>
+
+          <div class="document-table__row" *ngFor="let document of documents(); trackBy: trackById">
+            <div class="file-cell">
+              <span class="file-cell__icon">{{ document.filename.slice(0, 2).toUpperCase() }}</span>
+              <strong>{{ document.filename }}</strong>
+            </div>
+            <span>{{ document.tema || 'General' }}</span>
+            <span class="status" [class.status--pending]="document.status !== 'processed'">
+              {{ document.status }}
+            </span>
+            <span>{{ formatDate(document.updatedAt) }}</span>
+            <div class="row-actions">
+              <button type="button" title="Ver" (click)="viewDocument(document)">Ver</button>
+              <button type="button" title="Descargar" (click)="downloadDocument(document)">Descargar</button>
+              <button type="button" title="Editar" (click)="startEdit(document)">Editar</button>
+              <button type="button" title="Eliminar" class="danger" (click)="deleteDocument(document)">Eliminar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <section class="modal-backdrop" *ngIf="editingDocument() as document">
+    <form class="modal" (ngSubmit)="saveDocument()">
+      <div>
+        <h2>Editar documento</h2>
+        <p>{{ document.id }}</p>
+      </div>
+
+      <label>
+        <span>Nombre del archivo</span>
+        <input name="editFilename" [(ngModel)]="editFilename" />
+      </label>
+
+      <label>
+        <span>Tema</span>
+        <input name="editTema" [(ngModel)]="editTema" />
+      </label>
+
+      <div class="modal__actions">
+        <app-button type="button" variant="secondary" (click)="closeEdit()">Cancelar</app-button>
+        <app-button type="submit" variant="primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : 'Guardar cambios' }}
+        </app-button>
+      </div>
+    </form>
+  </section>
+</section>

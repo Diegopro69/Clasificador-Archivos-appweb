@@ -1,0 +1,53 @@
+<app-auth-shell
+  title="Iniciar sesion"
+  subtitle="Accede a tu cuenta"
+  footerText="No tienes cuenta?"
+  footerLinkLabel="Registrate aqui"
+  footerLink="/registro"
+>
+  <form (ngSubmit)="onSubmit()" class="auth-form">
+    <div class="auth-form__intro">
+      <span class="auth-form__eyebrow">Acceso seguro</span>
+      <p class="auth-form__copy">
+        Entra con tu correo para continuar a tu espacio de trabajo y gestionar documentos desde cualquier dispositivo.
+      </p>
+    </div>
+
+    <app-input
+      label="Correo"
+      type="email"
+      [(ngModel)]="email"
+      name="email"
+      placeholder="usuario@dyvion.ai"
+      [error]="emailError"
+    ></app-input>
+
+    <app-input
+      label="Contrasena"
+      type="password"
+      [(ngModel)]="password"
+      name="password"
+      placeholder="Tu contrasena"
+      [error]="passwordError"
+    ></app-input>
+
+    <ng-container *ngIf="state$ | async as state">
+      <app-auth-status
+        [error]="state.error"
+        [loading]="state.loading"
+        loadingText="Iniciando sesion..."
+      ></app-auth-status>
+
+      <div class="auth-form__actions">
+        <app-button
+          type="submit"
+          variant="primary"
+          [fullWidth]="true"
+          [disabled]="state.loading"
+        >
+          Iniciar sesion
+        </app-button>
+      </div>
+    </ng-container>
+  </form>
+</app-auth-shell>

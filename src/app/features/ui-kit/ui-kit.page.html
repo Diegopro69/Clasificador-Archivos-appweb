@@ -1,0 +1,61 @@
+<section class="app-page kit">
+  <header class="kit__hero animate-in">
+    <span class="kit__badge">Dyvion UI Kit</span>
+    <h1>Sistema inteligente de clasificacion de documentos</h1>
+    <p>
+      Base visual para la plataforma SaaS de clasificacion de PDFs. Esta pagina
+      define los componentes reutilizables y el tono visual.
+    </p>
+    <div class="kit__actions">
+      <app-button variant="primary">Comenzar flujo</app-button>
+      <app-button variant="secondary">Explorar estilos</app-button>
+    </div>
+  </header>
+
+  <div class="kit__grid">
+    <app-card title="Botones" subtitle="Jerarquia clara para acciones">
+      <div class="kit__row">
+        <app-button variant="primary">Primario</app-button>
+        <app-button variant="secondary">Secundario</app-button>
+        <app-button variant="ghost">Ghost</app-button>
+        <app-button variant="danger">Eliminar</app-button>
+      </div>
+    </app-card>
+
+    <app-card title="Inputs" subtitle="Estados y ayudas visuales">
+      <div class="kit__stack">
+        <app-input
+          label="Correo"
+          placeholder="usuario@dyvion.ai"
+          hint="Usa tu correo institucional"
+        ></app-input>
+        <app-input
+          label="Password"
+          type="password"
+          placeholder="********"
+          hint="Minimo 8 caracteres"
+        ></app-input>
+        <app-input
+          label="Documento"
+          placeholder="Sube un PDF"
+          [error]="'Archivo no valido'"
+        ></app-input>
+      </div>
+    </app-card>
+
+    <app-card title="Tarjetas" subtitle="Superficies elevadas para datos">
+      <div class="kit__metrics">
+        <div class="kit__metric">
+          <span class="kit__metric-label">Archivos procesados</span>
+          <span class="kit__metric-value">1,248</span>
+          <span class="kit__metric-tag">+12% este mes</span>
+        </div>
+        <div class="kit__metric">
+            <span class="kit__metric-label">Categorias activas</span>
+            <span class="kit__metric-value">18</span>
+            <span class="kit__metric-tag">IA en tiempo real</span>
+          </div>
+      </div>
+    </app-card>
+  </div>
+</section>
