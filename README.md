@@ -10,6 +10,8 @@ Frontend SaaS para el sistema inteligente de clasificacion de documentos PDF.
 - Instalar dependencias: npm install
 - Servidor local: npm run start
 - Servidor visible en red local: npm run start:lan
+- Gateway remoto en PowerShell: `$env:API_GATEWAY_URL="http://IP_DEL_GATEWAY:8080"; npm run start:lan`
+- Gateway remoto en Linux/macOS: `API_GATEWAY_URL=http://IP_DEL_GATEWAY:8080 npm run start:lan`
 
 ## Compilacion
 - npm run build
@@ -18,9 +20,11 @@ Frontend SaaS para el sistema inteligente de clasificacion de documentos PDF.
 - npm run test
 
 ## Configuracion API
-- En `ng serve`, el frontend usa proxy hacia el gateway
-- En desarrollo local: `http://localhost:8080`
-- En otras maquinas dentro de la misma red usando `npm run start:lan`, el navegador entra por `http://IP_DE_LA_MAQUINA:4200` y Angular reenvia internamente al gateway de esa misma maquina
+- El frontend llama rutas relativas: `/auth`, `/documents`, `/classification`, `/users`, `/citations`
+- En `ng serve`, Angular usa `proxy.conf.cjs` para reenviar esas rutas al gateway
+- Por defecto el proxy apunta a `http://localhost:8080`
+- Para un gateway distribuido, definir `API_GATEWAY_URL=http://IP_DEL_GATEWAY:8080`
+- En Docker/Nginx, `API_GATEWAY_URL` apunta al gateway. Si no se define, usa `http://gateway:8080`
 
 ## Como compartirlo con el equipo
 
@@ -36,28 +40,34 @@ Frontend SaaS para el sistema inteligente de clasificacion de documentos PDF.
    - `npm run start`
 5. Abrir `http://localhost:4200`
 
-### Opcion 2: una sola maquina comparte front y back para demo en red local
-1. En la maquina host levantar backend:
-   - `cd sistema-analisis-documentos/infrastructure`
-   - `docker compose -f docker-compose.local.yml up -d --build`
-2. En la misma maquina levantar frontend:
+### Opcion 2: todos usan el backend distribuido
+1. Identificar la IP del nodo donde esta publicado el gateway, por ejemplo `dylan`.
+2. En cada maquina levantar frontend apuntando al gateway:
+   - PowerShell: `$env:API_GATEWAY_URL="http://IP_DE_DYLAN:8080"; npm run start`
+   - Linux/macOS: `API_GATEWAY_URL=http://IP_DE_DYLAN:8080 npm run start`
+3. Abrir `http://localhost:4200`
+
+### Opcion 3: una sola maquina comparte front para demo en red local
+1. En la maquina host levantar frontend apuntando al gateway distribuido:
    - `cd Dyvion_appweb`
    - `npm install`
-   - `npm run start:lan`
-3. Obtener la IP de la maquina host con `ipconfig`
-4. Compartir a los demas esta URL:
+   - PowerShell: `$env:API_GATEWAY_URL="http://IP_DE_DYLAN:8080"; npm run start:lan`
+   - Linux/macOS: `API_GATEWAY_URL=http://IP_DE_DYLAN:8080 npm run start:lan`
+2. Obtener la IP de la maquina host con `ipconfig`
+3. Compartir a los demas esta URL:
    - `http://IP_DE_LA_MAQUINA:4200`
-5. Si Windows lo pide, permitir en firewall el acceso a `4200`
+4. Si Windows lo pide, permitir en firewall el acceso a `4200`
 
-### Opcion 3: pasar una build ya compilada
+### Opcion 4: publicar el frontend con Docker/Nginx
 1. Generar build:
    - `cd Dyvion_appweb`
    - `npm install`
    - `npm run build`
-2. Compartir la carpeta:
-   - `dist/dyvion-appweb/browser`
-3. Servir esa carpeta con Nginx o cualquier servidor estatico
-4. Mantener el gateway en el mismo host por `:8080`
+2. Construir imagen:
+   - `docker build -t dyvion-appweb:latest .`
+3. Ejecutar apuntando al gateway distribuido:
+   - `docker run -p 4200:80 -e API_GATEWAY_URL=http://IP_DE_DYLAN:8080 dyvion-appweb:latest`
+4. Abrir `http://localhost:4200`
 
 ## Estado
 Fase 1 completada: tokens globales y UI kit base (boton, input, card).

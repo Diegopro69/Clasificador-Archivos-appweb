@@ -69,3 +69,19 @@ Page reload sent to client(s).
 Application bundle generation complete. [0.742 seconds] - 2026-05-21T14:51:20.994Z
 
 Page reload sent to client(s).
+[33m>[39m Changes detected. Rebuilding...
+[32m√[39m Changes detected. Rebuilding...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-5OPUS3RM.js[39m  [2m | [22m[2m-[22m                  [2m | [22m  [36m7.25 kB[39m[2m | [22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m               [2m | [22m  [36m5.83 kB[39m[2m | [22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-OXBY57YZ.js[39m  [2m | [22m[2mdashboard-component[22m[2m | [22m [36m72.67 kB[39m[2m | [22m
+[32mchunk-XZVNH4A3.js[39m  [2m | [22m[2msignup-component[22m   [2m | [22m [36m15.20 kB[39m[2m | [22m
+[32mchunk-YFQU3BJQ.js[39m  [2m | [22m[2mlogin-component[22m    [2m | [22m [36m11.54 kB[39m[2m | [22m
+[32mchunk-EU3BM4S6.js[39m  [2m | [22m[2mauth-routes[22m        [2m | [22m[36m392 bytes[39m[2m | [22m
+[32mchunk-ZQPKJPHK.js[39m  [2m | [22m[2mdashboard-routes[22m   [2m | [22m[36m294 bytes[39m[2m | [22m
+
+Application bundle generation complete. [0.135 seconds] - 2026-05-21T15:19:09.575Z
+
+Page reload sent to client(s).
