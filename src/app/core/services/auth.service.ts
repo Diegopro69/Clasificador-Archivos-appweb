@@ -65,8 +65,8 @@ export class AuthService {
         tap({
           next: () => this.patchState({ error: null }),
         }),
-        catchError((error: { error?: { message?: string } }) => {
-          this.patchState({ error: error?.error?.message || 'Error en el registro' });
+        catchError((error: unknown) => {
+          this.patchState({ error: this.extractErrorMessage(error, 'Error en el registro') });
           return throwError(() => error);
         }),
         finalize(() => this.patchState({ loading: false }))
@@ -96,9 +96,9 @@ export class AuthService {
           });
         },
       }),
-      catchError((error: { error?: { message?: string }; message?: string }) => {
+      catchError((error: unknown) => {
         this.patchState({
-          error: error?.error?.message || error?.message || 'Error en el inicio de sesion',
+          error: this.extractErrorMessage(error, 'Error en el inicio de sesion'),
         });
         return throwError(() => error);
       }),
@@ -152,5 +152,33 @@ export class AuthService {
     this.zone.run(() => {
       this.authState$.next(state);
     });
+  }
+
+  private extractErrorMessage(error: unknown, fallback: string): string {
+    if (!error || typeof error !== 'object') {
+      return fallback;
+    }
+
+    const httpError = error as {
+      error?: { message?: string } | string;
+      message?: string;
+    };
+
+    if (typeof httpError.error === 'string' && httpError.error.trim()) {
+      return httpError.error;
+    }
+
+    if (httpError.error && typeof httpError.error === 'object' && 'message' in httpError.error) {
+      const message = httpError.error.message;
+      if (typeof message === 'string' && message.trim()) {
+        return message;
+      }
+    }
+
+    if (typeof httpError.message === 'string' && httpError.message.trim()) {
+      return httpError.message;
+    }
+
+    return fallback;
   }
 }

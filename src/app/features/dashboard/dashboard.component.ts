@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -9,10 +10,11 @@ import { AuthApi } from '../../core/api/auth.api';
 import { DocumentApi } from '../../core/api/document.api';
 import { UserListEntry } from '../../core/models/auth.models';
 import { DocumentIndexEntry } from '../../core/models/classification.models';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, User } from '../../core/services/auth.service';
 import { ButtonComponent } from '../../shared/ui/button/button.component';
 
 type DashboardTab = 'documents' | 'users';
+type WorkspaceUser = Pick<User, 'userId' | 'email' | 'userType'> & { name?: string };
 
 @Component({
   selector: 'app-dashboard',
@@ -29,13 +31,14 @@ export class DashboardComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly maxAutoRefreshes = 20;
+  private readonly optimisticDocumentsByUser = new Map<string, DocumentIndexEntry[]>();
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private refreshAttempts = 0;
 
   readonly state$ = this.authService.state$;
   readonly documents = signal<DocumentIndexEntry[]>([]);
   readonly users = signal<UserListEntry[]>([]);
-  readonly selectedUserEmail = signal('');
+  readonly selectedWorkspaceUser = signal<WorkspaceUser | null>(null);
   readonly loadingDocuments = signal(false);
   readonly refreshingClassification = signal(false);
   readonly uploading = signal(false);
@@ -44,10 +47,6 @@ export class DashboardComponent {
   readonly error = signal('');
   readonly activeTab = signal<DashboardTab>('documents');
   readonly selectedFiles = signal<File[]>([]);
-  readonly editingDocument = signal<DocumentIndexEntry | null>(null);
-
-  editFilename = '';
-  editTema = '';
 
   readonly totalDocuments = computed(() => this.documents().length);
   readonly processedDocuments = computed(
@@ -57,51 +56,47 @@ export class DashboardComponent {
     () => this.documents().filter((doc) => doc.status === 'pending' || doc.status === 'processing').length
   );
   readonly categories = computed(() => new Set(this.documents().map((doc) => doc.tema || 'General')).size);
-  readonly selectedUser = computed(() =>
-    this.users().find((user) => user.email === this.selectedUserEmail())
-  );
+  readonly selectedUser = computed(() => this.selectedWorkspaceUser());
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearDocumentRefresh());
 
     this.state$.pipe(takeUntilDestroyed()).subscribe((state) => {
-      const email = state.user?.email;
-      if (!email) {
+      if (!state.user) {
         return;
       }
 
-      if (!this.selectedUserEmail()) {
-        this.initializeForUser(email, this.isAdmin(state.user?.userType));
+      if (!this.selectedWorkspaceUser()) {
+        this.initializeForUser(state.user, this.isAdmin(state.user.userType));
       }
     });
   }
 
-  async initializeForUser(email: string, isAdmin: boolean): Promise<void> {
-    if (!this.selectedUserEmail()) {
-      this.selectedUserEmail.set(email);
+  async initializeForUser(user: User, isAdmin: boolean): Promise<void> {
+    if (!this.selectedWorkspaceUser()) {
+      this.selectedWorkspaceUser.set(user);
     }
 
+    const workspace = this.selectedWorkspaceUser();
     await Promise.all([
-      this.loadDocuments(this.selectedUserEmail() || email),
-      isAdmin ? this.loadUsers(email) : Promise.resolve(),
+      workspace ? this.loadDocuments(workspace.userId) : Promise.resolve(),
+      isAdmin ? this.loadUsers(user.email) : Promise.resolve(),
     ]);
   }
 
   async loadUsers(requesterEmail: string): Promise<void> {
     try {
-      const users = await firstValueFrom(this.authApi.listUsers(requesterEmail));
+      const response = await firstValueFrom(this.authApi.listUsers(requesterEmail));
+      const users = response.users || [];
       this.users.set(users);
-      if (!this.selectedUserEmail() && users.length > 0) {
-        this.selectedUserEmail.set(users[0].email);
-      }
     } catch (err) {
       console.error('Error cargando usuarios:', err);
       this.error.set('No se pudieron cargar los usuarios.');
     }
   }
 
-  async loadDocuments(userEmail = this.selectedUserEmail(), showLoading = true): Promise<void> {
-    if (!userEmail) {
+  async loadDocuments(userId = this.selectedWorkspaceUser()?.userId || '', showLoading = true): Promise<void> {
+    if (!userId) {
       return;
     }
 
@@ -109,16 +104,30 @@ export class DashboardComponent {
     this.error.set('');
 
     try {
-      const response = await firstValueFrom(this.documentApi.listDocuments(userEmail));
-      const documents = response.documents || [];
+      const response = await firstValueFrom(this.documentApi.listDocuments(userId));
+      const serverDocuments = response.documents || [];
+      this.removeResolvedOptimisticDocuments(userId, serverDocuments);
+      const documents = this.mergeDocuments(serverDocuments, this.getOptimisticDocuments(userId));
       this.documents.set(documents);
 
       if (this.hasPendingDocuments(documents)) {
-        this.scheduleDocumentRefresh(userEmail);
+        this.scheduleDocumentRefresh(userId);
       } else {
         this.clearDocumentRefresh();
       }
     } catch (err) {
+      if (this.isNotFoundError(err)) {
+        const optimisticDocuments = this.getOptimisticDocuments(userId);
+        this.documents.set(optimisticDocuments);
+
+        if (this.hasPendingDocuments(optimisticDocuments)) {
+          this.scheduleDocumentRefresh(userId);
+        } else {
+          this.clearDocumentRefresh();
+        }
+        return;
+      }
+
       console.error('Error cargando documentos:', err);
       this.error.set('No se pudieron cargar los documentos.');
     } finally {
@@ -126,11 +135,20 @@ export class DashboardComponent {
     }
   }
 
-  async changeWorkspace(email: string): Promise<void> {
+  async changeWorkspace(userId: string): Promise<void> {
+    const authUser = this.authService.getState().user;
+    const selectedUser =
+      this.users().find((user) => user.userId === userId) ||
+      (authUser && authUser.userId === userId ? authUser : null);
+
+    if (!selectedUser) {
+      return;
+    }
+
     this.clearDocumentRefresh();
     this.refreshAttempts = 0;
-    this.selectedUserEmail.set(email);
-    await this.loadDocuments(email);
+    this.selectedWorkspaceUser.set(selectedUser);
+    await this.loadDocuments(userId);
   }
 
   onFilesSelected(event: Event): void {
@@ -154,9 +172,9 @@ export class DashboardComponent {
 
   async uploadSelectedFiles(): Promise<void> {
     const files = this.selectedFiles();
-    const userEmail = this.selectedUserEmail();
+    const userId = this.selectedWorkspaceUser()?.userId || '';
 
-    if (!files.length || !userEmail) {
+    if (!files.length || !userId) {
       return;
     }
 
@@ -165,14 +183,24 @@ export class DashboardComponent {
     this.error.set('');
 
     try {
+      const optimisticDocuments: DocumentIndexEntry[] = [];
+
       for (const file of files) {
-        await firstValueFrom(this.documentApi.uploadDocument(file, userEmail));
+        const response = await firstValueFrom(this.documentApi.uploadDocument(file, userId));
+        const optimisticDocument = this.buildOptimisticDocument(response, file);
+        optimisticDocuments.push(optimisticDocument);
+        this.upsertOptimisticDocument(userId, optimisticDocument);
+      }
+
+      if (optimisticDocuments.length > 0) {
+        this.documents.set(this.mergeDocuments(this.documents(), this.getOptimisticDocuments(userId)));
+        this.scheduleDocumentRefresh(userId);
       }
 
       this.selectedFiles.set([]);
       this.message.set(files.length === 1 ? 'Archivo subido correctamente.' : 'Archivos subidos correctamente.');
       this.refreshAttempts = 0;
-      await this.loadDocuments(userEmail);
+      await this.loadDocuments(userId, false);
     } catch (err) {
       console.error('Error subiendo documentos:', err);
       this.error.set('No se pudieron subir todos los archivos.');
@@ -181,50 +209,9 @@ export class DashboardComponent {
     }
   }
 
-  startEdit(document: DocumentIndexEntry): void {
-    this.editingDocument.set(document);
-    this.editFilename = document.filename;
-    this.editTema = document.tema || 'General';
-  }
-
-  closeEdit(): void {
-    this.editingDocument.set(null);
-    this.editFilename = '';
-    this.editTema = '';
-  }
-
-  async saveDocument(): Promise<void> {
-    const document = this.editingDocument();
-    const userEmail = this.selectedUserEmail();
-
-    if (!document || !userEmail) {
-      return;
-    }
-
-    this.saving.set(true);
-    this.error.set('');
-
-    try {
-      await firstValueFrom(
-        this.documentApi.updateDocument(userEmail, document.id, {
-          filename: this.editFilename.trim(),
-          tema: this.editTema.trim() || 'General',
-        })
-      );
-      this.message.set('Documento actualizado.');
-      this.closeEdit();
-      await this.loadDocuments(userEmail);
-    } catch (err) {
-      console.error('Error actualizando documento:', err);
-      this.error.set('No se pudo actualizar el documento.');
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
   async deleteDocument(document: DocumentIndexEntry): Promise<void> {
-    const userEmail = this.selectedUserEmail();
-    if (!userEmail) {
+    const userId = this.selectedWorkspaceUser()?.userId || '';
+    if (!userId) {
       return;
     }
 
@@ -235,12 +222,19 @@ export class DashboardComponent {
 
     this.saving.set(true);
     this.error.set('');
+    const previousDocuments = [...this.documents()];
+    const previousOptimisticDocuments = this.getOptimisticDocuments(userId);
+
+    this.removeOptimisticDocument(userId, document.id);
+    this.documents.set(previousDocuments.filter((item) => item.id !== document.id));
 
     try {
-      await firstValueFrom(this.documentApi.deleteDocument(userEmail, document.id));
+      await firstValueFrom(this.documentApi.deleteDocument(userId, document.id));
       this.message.set('Documento eliminado.');
-      await this.loadDocuments(userEmail);
+      await this.loadDocuments(userId, false);
     } catch (err) {
+      this.documents.set(previousDocuments);
+      this.setOptimisticDocuments(userId, previousOptimisticDocuments);
       console.error('Error eliminando documento:', err);
       this.error.set('No se pudo eliminar el documento.');
     } finally {
@@ -249,15 +243,15 @@ export class DashboardComponent {
   }
 
   async viewDocument(document: DocumentIndexEntry): Promise<void> {
-    const userEmail = this.selectedUserEmail();
-    if (!userEmail) {
+    const userId = this.selectedWorkspaceUser()?.userId || '';
+    if (!userId) {
       return;
     }
 
     const previewWindow = window.open('', '_blank');
 
     try {
-      const response = await firstValueFrom(this.documentApi.downloadDocument(userEmail, document.id));
+      const response = await firstValueFrom(this.documentApi.downloadDocument(userId, document.id));
       const blob = response.body;
       if (!blob) {
         throw new Error('Vista vacia');
@@ -279,13 +273,13 @@ export class DashboardComponent {
   }
 
   async downloadDocument(document: DocumentIndexEntry): Promise<void> {
-    const userEmail = this.selectedUserEmail();
-    if (!userEmail) {
+    const userId = this.selectedWorkspaceUser()?.userId || '';
+    if (!userId) {
       return;
     }
 
     try {
-      const response = await firstValueFrom(this.documentApi.downloadDocument(userEmail, document.id));
+      const response = await firstValueFrom(this.documentApi.downloadDocument(userId, document.id));
       const blob = response.body;
       if (!blob) {
         throw new Error('Descarga vacia');
@@ -344,9 +338,12 @@ export class DashboardComponent {
       this.message.set('Usuario eliminado.');
       await this.loadUsers(requesterEmail);
 
-      if (this.selectedUserEmail() === user.email) {
-        this.selectedUserEmail.set(requesterEmail);
-        await this.loadDocuments(requesterEmail);
+      if (this.selectedWorkspaceUser()?.userId === user.userId) {
+        const requester = this.authService.getState().user;
+        if (requester) {
+          this.selectedWorkspaceUser.set(requester);
+          await this.loadDocuments(requester.userId);
+        }
         this.activeTab.set('documents');
       }
     } catch (err) {
@@ -374,7 +371,7 @@ export class DashboardComponent {
     return documents.some((doc) => doc.status === 'pending' || doc.status === 'processing');
   }
 
-  private scheduleDocumentRefresh(userEmail: string): void {
+  private scheduleDocumentRefresh(userId: string): void {
     if (this.refreshTimer || this.refreshAttempts >= this.maxAutoRefreshes) {
       this.refreshingClassification.set(this.refreshAttempts < this.maxAutoRefreshes);
       return;
@@ -384,7 +381,7 @@ export class DashboardComponent {
     this.refreshTimer = window.setTimeout(async () => {
       this.refreshTimer = null;
       this.refreshAttempts += 1;
-      await this.loadDocuments(userEmail, false);
+      await this.loadDocuments(userId, false);
     }, 2500);
   }
 
@@ -395,5 +392,81 @@ export class DashboardComponent {
     }
 
     this.refreshingClassification.set(false);
+  }
+
+  private isNotFoundError(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && error.status === 404;
+  }
+
+  private buildOptimisticDocument(response: { id: string }, file: File): DocumentIndexEntry {
+    return {
+      id: response.id,
+      filename: file.name,
+      tema: 'General',
+      keywords: [],
+      status: 'pending',
+      updatedAt: new Date().toISOString(),
+      subtema: null,
+      classification: null,
+      esCientifico: true,
+      razonRechazo: null,
+    };
+  }
+
+  private getOptimisticDocuments(userId: string): DocumentIndexEntry[] {
+    return [...(this.optimisticDocumentsByUser.get(userId) || [])];
+  }
+
+  private upsertOptimisticDocument(userId: string, document: DocumentIndexEntry): void {
+    const documents = this.getOptimisticDocuments(userId).filter((item) => item.id !== document.id);
+    documents.unshift(document);
+    this.optimisticDocumentsByUser.set(userId, documents);
+  }
+
+  private removeOptimisticDocument(userId: string, documentId: string): void {
+    const documents = this.getOptimisticDocuments(userId).filter((item) => item.id !== documentId);
+    this.setOptimisticDocuments(userId, documents);
+  }
+
+  private setOptimisticDocuments(userId: string, documents: DocumentIndexEntry[]): void {
+    if (documents.length > 0) {
+      this.optimisticDocumentsByUser.set(userId, documents);
+    } else {
+      this.optimisticDocumentsByUser.delete(userId);
+    }
+  }
+
+  private removeResolvedOptimisticDocuments(userId: string, serverDocuments: DocumentIndexEntry[]): void {
+    const serverIds = new Set(serverDocuments.map((document) => document.id));
+    const remaining = this.getOptimisticDocuments(userId).filter((document) => !serverIds.has(document.id));
+
+    if (remaining.length > 0) {
+      this.optimisticDocumentsByUser.set(userId, remaining);
+    } else {
+      this.optimisticDocumentsByUser.delete(userId);
+    }
+  }
+
+  private mergeDocuments(
+    serverDocuments: DocumentIndexEntry[],
+    optimisticDocuments: DocumentIndexEntry[]
+  ): DocumentIndexEntry[] {
+    const merged = new Map<string, DocumentIndexEntry>();
+
+    optimisticDocuments.forEach((document) => {
+      merged.set(document.id, document);
+    });
+
+    serverDocuments.forEach((document) => {
+      merged.set(document.id, document);
+    });
+
+    return [...merged.values()].sort((a, b) => this.compareDocumentDates(a.updatedAt, b.updatedAt));
+  }
+
+  private compareDocumentDates(left?: string, right?: string): number {
+    const leftValue = left ? new Date(left).getTime() : 0;
+    const rightValue = right ? new Date(right).getTime() : 0;
+    return rightValue - leftValue;
   }
 }

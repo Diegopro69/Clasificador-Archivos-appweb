@@ -39,8 +39,14 @@ export interface UserListEntry {
   createdAt?: string;
 }
 
+export interface UserListResponse {
+  total: number;
+  users: UserListEntry[];
+}
+
 export interface DeleteUserResponse {
   message: string;
+  userId: string;
 }
 
 export interface UpdateUserRequest {

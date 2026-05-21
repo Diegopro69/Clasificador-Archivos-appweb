@@ -6,8 +6,6 @@ import { environment } from '../../../environments/environment';
 import {
   DeleteDocumentResponse,
   DocumentListResponse,
-  UpdateDocumentRequest,
-  UpdateDocumentResponse,
   UploadDocumentResponse,
 } from '../models/document.models';
 
@@ -17,41 +15,34 @@ export class DocumentApi {
   private readonly baseUrl = environment.api.documentBaseUrl;
   private readonly requestTimeout = 30000;
 
-  uploadDocument(file: File, user: string) {
+  uploadDocument(file: File, userId: string) {
     const form = new FormData();
     form.append('file', file);
-    form.append('user', user);
+    form.append('userId', userId);
 
     return this.http.post<UploadDocumentResponse>(`${this.baseUrl}/upload`, form).pipe(timeout(this.requestTimeout));
   }
 
-  listDocuments(user: string) {
+  listDocuments(userId: string) {
     return this.http
-      .get<DocumentListResponse>(`${this.baseUrl}/documents/${encodeURIComponent(user)}`)
+      .get<DocumentListResponse>(`${environment.api.classificationBaseUrl}/documents/${encodeURIComponent(userId)}`)
       .pipe(timeout(this.requestTimeout));
   }
 
-  getDocumentUrl(user: string, id: string) {
-    return `${this.baseUrl}/documents/${encodeURIComponent(user)}/${encodeURIComponent(id)}/download`;
+  getDocumentUrl(userId: string, id: string) {
+    return `${this.baseUrl}/download/${encodeURIComponent(userId)}/${encodeURIComponent(id)}`;
   }
 
-  downloadDocument(user: string, id: string) {
-    return this.http.get(this.getDocumentUrl(user, id), {
+  downloadDocument(userId: string, id: string) {
+    return this.http.get(this.getDocumentUrl(userId, id), {
       responseType: 'blob',
       observe: 'response',
     }).pipe(timeout(this.requestTimeout));
   }
 
-  deleteDocument(user: string, id: string) {
+  deleteDocument(userId: string, id: string) {
     return this.http.delete<DeleteDocumentResponse>(
-      `${this.baseUrl}/documents/${encodeURIComponent(user)}/${encodeURIComponent(id)}`
-    ).pipe(timeout(this.requestTimeout));
-  }
-
-  updateDocument(user: string, id: string, payload: UpdateDocumentRequest) {
-    return this.http.patch<UpdateDocumentResponse>(
-      `${this.baseUrl}/documents/${encodeURIComponent(user)}/${encodeURIComponent(id)}`,
-      payload
+      `${this.baseUrl}/documents/${encodeURIComponent(userId)}/${encodeURIComponent(id)}`
     ).pipe(timeout(this.requestTimeout));
   }
 }

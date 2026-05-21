@@ -54,11 +54,11 @@
         <label for="workspace-user">Espacio de trabajo</label>
         <select
           id="workspace-user"
-          [ngModel]="selectedUserEmail()"
+          [ngModel]="selectedUser()?.userId || state.user?.userId"
           (ngModelChange)="changeWorkspace($event)"
         >
-          <option [ngValue]="state.user?.email">{{ state.user?.email }} (actual)</option>
-          <option *ngFor="let user of users(); trackBy: trackById" [ngValue]="user.email">
+          <option [ngValue]="state.user?.userId">{{ state.user?.email }} (actual)</option>
+          <option *ngFor="let user of users(); trackBy: trackById" [ngValue]="user.userId">
             {{ user.name }} - {{ user.email }}
           </option>
         </select>
@@ -71,7 +71,7 @@
         <div>
           <span class="upload-box__icon">UP</span>
           <h2>Subir archivos</h2>
-          <p>PDF, DOCX, TXT y otros formatos soportados por el backend.</p>
+          <p>Solo archivos PDF, segun las validaciones actuales del backend.</p>
         </div>
 
         <input id="document-upload" type="file" multiple (change)="onFilesSelected($event)" />
@@ -117,7 +117,7 @@
           <article
             *ngFor="let user of users(); trackBy: trackById"
             class="user-row"
-            [class.user-row--active]="selectedUserEmail() === user.email"
+            [class.user-row--active]="selectedUser()?.userId === user.userId"
           >
             <span>
               <strong>{{ user.name }}</strong>
@@ -125,7 +125,7 @@
             </span>
             <em>{{ user.userType }}</em>
             <div class="user-row__actions">
-              <button type="button" (click)="changeWorkspace(user.email); setTab('documents')">
+              <button type="button" (click)="changeWorkspace(user.userId); setTab('documents')">
                 Ver archivos
               </button>
               <button
@@ -145,7 +145,7 @@
         <div class="section-heading">
           <div>
             <h2>Biblioteca</h2>
-            <p>{{ selectedUserEmail() || state.user?.email }}</p>
+            <p>{{ selectedUser()?.email || state.user?.email }}</p>
             <small *ngIf="refreshingClassification()" class="live-refresh">
               Actualizando clasificacion automaticamente...
             </small>
@@ -182,7 +182,6 @@
             <div class="row-actions">
               <button type="button" title="Ver" (click)="viewDocument(document)">Ver</button>
               <button type="button" title="Descargar" (click)="downloadDocument(document)">Descargar</button>
-              <button type="button" title="Editar" (click)="startEdit(document)">Editar</button>
               <button type="button" title="Eliminar" class="danger" (click)="deleteDocument(document)">Eliminar</button>
             </div>
           </div>
@@ -190,30 +189,4 @@
       </section>
     </section>
   </main>
-
-  <section class="modal-backdrop" *ngIf="editingDocument() as document">
-    <form class="modal" (ngSubmit)="saveDocument()">
-      <div>
-        <h2>Editar documento</h2>
-        <p>{{ document.id }}</p>
-      </div>
-
-      <label>
-        <span>Nombre del archivo</span>
-        <input name="editFilename" [(ngModel)]="editFilename" />
-      </label>
-
-      <label>
-        <span>Tema</span>
-        <input name="editTema" [(ngModel)]="editTema" />
-      </label>
-
-      <div class="modal__actions">
-        <app-button type="button" variant="secondary" (click)="closeEdit()">Cancelar</app-button>
-        <app-button type="submit" variant="primary" [disabled]="saving()">
-          {{ saving() ? 'Guardando...' : 'Guardar cambios' }}
-        </app-button>
-      </div>
-    </form>
-  </section>
 </section>

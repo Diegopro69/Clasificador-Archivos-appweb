@@ -1,0 +1,71 @@
+
+> dyvion-appweb@0.0.0 start
+> ng serve
+
+[33m>[39m Building...
+[32m√[39m Building...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-5L2PEYQJ.js[39m  [2m | [22m[2m-[22m                  [2m | [22m  [36m7.12 kB[39m[2m | [22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m               [2m | [22m  [36m5.83 kB[39m[2m | [22m
+[32mstyles.css[39m         [2m | [22m[2mstyles[22m             [2m | [22m  [36m2.02 kB[39m[2m | [22m
+[32mchunk-YQOESBWP.js[39m  [2m | [22m[2m-[22m                  [2m | [22m[36m754 bytes[39m[2m | [22m
+
+[1m [22m                  [2m | [22m[1mInitial total[22m      [2m | [22m [1m15.72 kB[22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-C5NJU6VB.js[39m  [2m | [22m[2mdashboard-component[22m[2m | [22m [36m68.93 kB[39m[2m | [22m
+[32mchunk-3MOSDSW4.js[39m  [2m | [22m[2m-[22m                  [2m | [22m [36m28.29 kB[39m[2m | [22m
+[32mchunk-NIGUHZZZ.js[39m  [2m | [22m[2m-[22m                  [2m | [22m [36m16.20 kB[39m[2m | [22m
+[32mchunk-GVANX5AX.js[39m  [2m | [22m[2msignup-component[22m   [2m | [22m [36m15.20 kB[39m[2m | [22m
+[32mchunk-F2LB6CMB.js[39m  [2m | [22m[2mui-kit-page[22m        [2m | [22m [36m12.31 kB[39m[2m | [22m
+[32mchunk-PI5ENWP4.js[39m  [2m | [22m[2mlogin-component[22m    [2m | [22m [36m11.54 kB[39m[2m | [22m
+[32mchunk-YBAC27BE.js[39m  [2m | [22m[2m-[22m                  [2m | [22m  [36m7.59 kB[39m[2m | [22m
+[32mchunk-AA2WVDTU.js[39m  [2m | [22m[2mauth-routes[22m        [2m | [22m[36m392 bytes[39m[2m | [22m
+[32mchunk-LY7ES47J.js[39m  [2m | [22m[2mdashboard-routes[22m   [2m | [22m[36m294 bytes[39m[2m | [22m
+[32mchunk-TKT7XEUO.js[39m  [2m | [22m[2mui-kit-routes[22m      [2m | [22m[36m282 bytes[39m[2m | [22m
+
+Application bundle generation complete. [4.632 seconds] - 2026-05-21T14:32:19.647Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m4200[22m/[39m
+[33m>[39m Changes detected. Rebuilding...
+[32m√[39m Changes detected. Rebuilding...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-2RUC3HAY.js[39m  [2m | [22m[2m-[22m                  [2m | [22m  [36m7.75 kB[39m[2m | [22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m               [2m | [22m  [36m5.83 kB[39m[2m | [22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-7EUQ6ROH.js[39m  [2m | [22m[2mdashboard-component[22m[2m | [22m [36m68.93 kB[39m[2m | [22m
+[32mchunk-2OF4VEHP.js[39m  [2m | [22m[2msignup-component[22m   [2m | [22m [36m15.20 kB[39m[2m | [22m
+[32mchunk-P6ARQOKH.js[39m  [2m | [22m[2mlogin-component[22m    [2m | [22m [36m11.54 kB[39m[2m | [22m
+[32mchunk-GKICPWI2.js[39m  [2m | [22m[2mauth-routes[22m        [2m | [22m[36m392 bytes[39m[2m | [22m
+[32mchunk-DYYYMO6T.js[39m  [2m | [22m[2mdashboard-routes[22m   [2m | [22m[36m294 bytes[39m[2m | [22m
+
+Application bundle generation complete. [1.679 seconds] - 2026-05-21T14:37:21.282Z
+
+Page reload sent to client(s).
+[33m>[39m Changes detected. Rebuilding...
+[32m√[39m Changes detected. Rebuilding...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m               [2m | [22m  [36m5.83 kB[39m[2m | [22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-NDKGJZHC.js[39m  [2m | [22m[2mdashboard-component[22m[2m | [22m [36m72.34 kB[39m[2m | [22m
+[32mchunk-355RYUKD.js[39m  [2m | [22m[2mdashboard-routes[22m   [2m | [22m[36m294 bytes[39m[2m | [22m
+
+Application bundle generation complete. [0.917 seconds] - 2026-05-21T14:44:41.862Z
+
+Page reload sent to client(s).
+[33m>[39m Changes detected. Rebuilding...
+[32m√[39m Changes detected. Rebuilding...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m               [2m | [22m  [36m5.83 kB[39m[2m | [22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m              [2m | [22m [1mRaw size[22m
+[32mchunk-6TZ5MNRP.js[39m  [2m | [22m[2mdashboard-component[22m[2m | [22m [36m72.67 kB[39m[2m | [22m
+[32mchunk-MPBR3RNG.js[39m  [2m | [22m[2mdashboard-routes[22m   [2m | [22m[36m294 bytes[39m[2m | [22m
+
+Application bundle generation complete. [0.742 seconds] - 2026-05-21T14:51:20.994Z
+
+Page reload sent to client(s).

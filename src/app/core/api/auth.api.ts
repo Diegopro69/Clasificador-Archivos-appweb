@@ -12,7 +12,7 @@ import {
   RegisterResponse,
   UpdateUserRequest,
   UpdateUserResponse,
-  UserListEntry,
+  UserListResponse,
 } from '../models/auth.models';
 
 @Injectable({ providedIn: 'root' })
@@ -30,7 +30,7 @@ export class AuthApi {
   }
 
   listUsers(requesterEmail: string) {
-    return this.http.get<UserListEntry[]>(`${this.baseUrl}/users`, {
+    return this.http.get<UserListResponse>(`${this.baseUrl}/users`, {
       params: { requesterEmail },
     }).pipe(timeout(this.requestTimeout));
   }
